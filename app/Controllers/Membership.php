@@ -97,7 +97,14 @@ class Membership extends BaseController
         $newId = $this->modelcustomer->generateID($cabang);
 
         $paket = $this->request->getVar('paket');
-        $payment = $this->request->getVar('payment');
+        $paymentInput = $this->request->getVar('payment');
+        $paymentBank  = $this->request->getVar('payment_bank');
+        $paymentCheck = $this->resolvePaymentMethod($paymentInput, $paymentBank);
+        if (!$paymentCheck['valid']) {
+            return redirect()->back()->withInput()->with('errors', ['payment_bank' => $paymentCheck['error']]);
+        }
+        $payment = $paymentCheck['payment_type'];
+        $bank    = $paymentCheck['bank'];
         $alamat = $this->request->getVar('alamat');
         $hpwa = $this->request->getVar('hpwa');
         $email = $this->request->getVar('email');
@@ -173,6 +180,7 @@ class Membership extends BaseController
                 'membershipid' => $paket,
                 'nominal' => $getpaket['nominal'],
                 'payment_type' => $payment,
+                'bank' => $bank,
                 'expired_date' => null,
                 'status' => 0,
                 'user' => null
@@ -731,10 +739,19 @@ class Membership extends BaseController
             return redirect()->to(base_url('/dashboard'));
         }
 
-        $paket      = $this->request->getVar('paket');
-        $cabang     = $this->request->getVar('cabang');
-        $idcust     = $this->request->getVar('idcust');
-        $payment    = $this->request->getVar('payment');
+        $paket        = $this->request->getVar('paket');
+        $cabang       = $this->request->getVar('cabang');
+        $idcust       = $this->request->getVar('idcust');
+        $paymentInput = $this->request->getVar('payment');
+        $paymentBank  = $this->request->getVar('payment_bank');
+
+        $paymentCheck = $this->resolvePaymentMethod($paymentInput, $paymentBank);
+        if (!$paymentCheck['valid']) {
+            session()->setFlashdata('pesan', '<div class="alert alert-danger" role="alert"><strong>Gagal:</strong> ' . esc($paymentCheck['error']) . '</div>');
+            return redirect()->back()->withInput();
+        }
+        $payment = $paymentCheck['payment_type'];
+        $bank    = $paymentCheck['bank'];
 
         $customer   = $this->modelcustomer->get_customer($idcust);
 
@@ -771,6 +788,7 @@ class Membership extends BaseController
             'membershipid' => $paket,
             'nominal'      => $getpaket['nominal'],
             'payment_type' => $payment,
+            'bank'         => $bank,
             'payment_date' => date('Y-m-d', strtotime($tgl)),
             'expired_date' => $expired_date,
             'status'       => 1,

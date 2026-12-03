@@ -107,24 +107,7 @@
                                                     <?= session('errors.paket') ?>
                                                 </div>
                                             </div>
-                                            <div class="form-group">
-                                                <select name="payment" id="payment" class="form-control <?= session('errors.payment') ? 'is-invalid' : '' ?>">
-                                                    <option value="">: Metode Bayar</option>
-                                                    <?php
-                                                    $oldPayment = old('payment') ?? '';
-                                                    $arr_mtd = ['Cash', 'Qris BCA', 'Qris BNI', 'Qris BRI', 'Qris Mandiri', 'Bank Transfer'];
-                                                    for ($i = 0; $i < count($arr_mtd); $i++):
-                                                    ?>
-                                                        <option value="<?= $arr_mtd[$i] ?>" <?= $oldPayment == $arr_mtd[$i] ? 'selected' : '' ?>><?= $arr_mtd[$i] ?></option>
-                                                    <?php
-                                                    endfor;
-                                                    ?>
-                                                </select>
-
-                                                <div class="invalid-feedback">
-                                                    <?= session('errors.payment') ?>
-                                                </div>
-                                            </div>
+                                            <?= view('partials/payment_fields', ['idPrefix' => 'reg', 'showLabel' => false]) ?>
 
                                             <hr/>
                                             

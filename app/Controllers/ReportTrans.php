@@ -273,6 +273,23 @@ class ReportTrans extends BaseController
         return view('modules/report/report_rekap_harian', $data);
     }
 
+    private function matches_payment_filter(string $currentPayment, string $payment_method): bool
+    {
+        if ($payment_method === '%' || empty($payment_method)) {
+            return true;
+        }
+        if (strcasecmp($payment_method, 'qris_all') === 0) {
+            return stripos($currentPayment, 'qris') !== false;
+        }
+        if (strcasecmp($payment_method, 'transfer_all') === 0) {
+            return stripos($currentPayment, 'transfer') !== false;
+        }
+        if (strcasecmp($payment_method, 'debit_all') === 0) {
+            return stripos($currentPayment, 'debit') !== false;
+        }
+        return strcasecmp($currentPayment, $payment_method) === 0;
+    }
+
     private function get_rekap_data($branch, $date, $payment_method = '%')
     {
         $date = $this->normalize_date($date);
@@ -285,14 +302,8 @@ class ReportTrans extends BaseController
 
         foreach ($transactions as $transaction) {
             $currentPayment = $transaction->payment_type ?: 'Cash';
-            if ($payment_method !== '%' && !empty($payment_method)) {
-                if (strcasecmp($payment_method, 'qris_all') === 0) {
-                    if (stripos($currentPayment, 'qris') === false) {
-                        continue;
-                    }
-                } elseif (strcasecmp($currentPayment, $payment_method) !== 0) {
-                    continue;
-                }
+            if (!$this->matches_payment_filter($currentPayment, $payment_method)) {
+                continue;
             }
 
             $prevCount = $db->table('membership_trans')
@@ -337,14 +348,8 @@ class ReportTrans extends BaseController
 
         foreach ($nm_list as $nm) {
             $currentPayment = $nm->payment_type ?: 'Cash';
-            if ($payment_method !== '%' && !empty($payment_method)) {
-                if (strcasecmp($payment_method, 'qris_all') === 0) {
-                    if (stripos($currentPayment, 'qris') === false) {
-                        continue;
-                    }
-                } elseif (strcasecmp($currentPayment, $payment_method) !== 0) {
-                    continue;
-                }
+            if (!$this->matches_payment_filter($currentPayment, $payment_method)) {
+                continue;
             }
 
             $all_trx[] = [
@@ -368,6 +373,53 @@ class ReportTrans extends BaseController
         return $all_trx;
     }
 
+    private function calculate_payment_summary(array $all_trx): array
+    {
+        $summary = [
+            'total_amount'   => 0,
+            'total_cash'     => 0,
+            'total_transfer' => 0,
+            'total_debit'    => 0,
+            'total_qris'     => 0,
+            'qris_breakdown' => [
+                'Qris BCA'     => 0,
+                'Qris BNI'     => 0,
+                'Qris BRI'     => 0,
+                'Qris Mandiri' => 0,
+                'Qris Lainnya' => 0,
+            ],
+        ];
+
+        foreach ($all_trx as $item) {
+            $nom = (float) $item['nominal'];
+            $summary['total_amount'] += $nom;
+            $pm = trim((string) $item['payment_type']);
+
+            if (stripos($pm, 'qris') !== false) {
+                $summary['total_qris'] += $nom;
+                if (stripos($pm, 'bca') !== false) {
+                    $summary['qris_breakdown']['Qris BCA'] += $nom;
+                } elseif (stripos($pm, 'bni') !== false) {
+                    $summary['qris_breakdown']['Qris BNI'] += $nom;
+                } elseif (stripos($pm, 'bri') !== false) {
+                    $summary['qris_breakdown']['Qris BRI'] += $nom;
+                } elseif (stripos($pm, 'mandiri') !== false) {
+                    $summary['qris_breakdown']['Qris Mandiri'] += $nom;
+                } else {
+                    $summary['qris_breakdown']['Qris Lainnya'] += $nom;
+                }
+            } elseif (stripos($pm, 'transfer') !== false) {
+                $summary['total_transfer'] += $nom;
+            } elseif (stripos($pm, 'debit') !== false) {
+                $summary['total_debit'] += $nom;
+            } else {
+                $summary['total_cash'] += $nom;
+            }
+        }
+
+        return $summary;
+    }
+
     public function fetch_rekap_harian()
     {
         $branch = $this->request->getVar('branch_location') ?: '%';
@@ -375,20 +427,9 @@ class ReportTrans extends BaseController
         $payment_method = $this->request->getVar('payment_method') ?: '%';
 
         $all_trx = $this->get_rekap_data($branch, $date, $payment_method);
+        $summary = $this->calculate_payment_summary($all_trx);
 
         $data = [];
-        $total_amount = 0;
-        $total_cash = 0;
-        $total_qris = 0;
-        $qris_breakdown = [
-            'Qris BCA' => 0,
-            'Qris BNI' => 0,
-            'Qris BRI' => 0,
-            'Qris Mandiri' => 0,
-            'Qris Lainnya' => 0,
-        ];
-        $total_transfer = 0;
-
         $no = 1;
         foreach ($all_trx as $item) {
             $data[] = [
@@ -401,42 +442,21 @@ class ReportTrans extends BaseController
                 $item['payment_type'],
                 number_format($item['nominal'], 2, ',', '.')
             ];
-            $nom = (float)$item['nominal'];
-            $total_amount += $nom;
-
-            $pm = trim($item['payment_type']);
-            if (stripos($pm, 'qris') !== false) {
-                $total_qris += $nom;
-                if (stripos($pm, 'bca') !== false) {
-                    $qris_breakdown['Qris BCA'] += $nom;
-                } elseif (stripos($pm, 'bni') !== false) {
-                    $qris_breakdown['Qris BNI'] += $nom;
-                } elseif (stripos($pm, 'bri') !== false) {
-                    $qris_breakdown['Qris BRI'] += $nom;
-                } elseif (stripos($pm, 'mandiri') !== false) {
-                    $qris_breakdown['Qris Mandiri'] += $nom;
-                } else {
-                    $qris_breakdown['Qris Lainnya'] += $nom;
-                }
-            } elseif (stripos($pm, 'transfer') !== false) {
-                $total_transfer += $nom;
-            } else {
-                $total_cash += $nom;
-            }
         }
 
         return $this->response->setJSON([
-            'data' => $data,
-            'total_amount' => number_format($total_amount, 2, ',', '.'),
-            'total_cash' => number_format($total_cash, 2, ',', '.'),
-            'total_qris' => number_format($total_qris, 2, ',', '.'),
-            'total_transfer' => number_format($total_transfer, 2, ',', '.'),
+            'data'           => $data,
+            'total_amount'   => number_format($summary['total_amount'], 2, ',', '.'),
+            'total_cash'     => number_format($summary['total_cash'], 2, ',', '.'),
+            'total_qris'     => number_format($summary['total_qris'], 2, ',', '.'),
+            'total_transfer' => number_format($summary['total_transfer'], 2, ',', '.'),
+            'total_debit'    => number_format($summary['total_debit'], 2, ',', '.'),
             'qris_breakdown' => [
-                'bca' => number_format($qris_breakdown['Qris BCA'], 2, ',', '.'),
-                'bni' => number_format($qris_breakdown['Qris BNI'], 2, ',', '.'),
-                'bri' => number_format($qris_breakdown['Qris BRI'], 2, ',', '.'),
-                'mandiri' => number_format($qris_breakdown['Qris Mandiri'], 2, ',', '.'),
-                'lainnya' => number_format($qris_breakdown['Qris Lainnya'], 2, ',', '.'),
+                'bca'     => number_format($summary['qris_breakdown']['Qris BCA'], 2, ',', '.'),
+                'bni'     => number_format($summary['qris_breakdown']['Qris BNI'], 2, ',', '.'),
+                'bri'     => number_format($summary['qris_breakdown']['Qris BRI'], 2, ',', '.'),
+                'mandiri' => number_format($summary['qris_breakdown']['Qris Mandiri'], 2, ',', '.'),
+                'lainnya' => number_format($summary['qris_breakdown']['Qris Lainnya'], 2, ',', '.'),
             ]
         ]);
     }
@@ -448,6 +468,7 @@ class ReportTrans extends BaseController
         $payment_method = $this->request->getVar('payment_method') ?: '%';
 
         $all_trx = $this->get_rekap_data($branch, $date, $payment_method);
+        $summary = $this->calculate_payment_summary($all_trx);
 
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -464,18 +485,6 @@ class ReportTrans extends BaseController
 
         $row = 2;
         $no = 1;
-        $total = 0;
-        $total_cash = 0;
-        $total_qris = 0;
-        $qris_breakdown = [
-            'Qris BCA' => 0,
-            'Qris BNI' => 0,
-            'Qris BRI' => 0,
-            'Qris Mandiri' => 0,
-            'Qris Lainnya' => 0,
-        ];
-        $total_transfer = 0;
-
         foreach ($all_trx as $trx) {
             $sheet->setCellValue('A' . $row, $no++);
             $sheet->setCellValue('B' . $row, $trx['pkgname']);
@@ -485,37 +494,13 @@ class ReportTrans extends BaseController
             $sheet->setCellValue('F' . $row, $trx['tgl_transaksi']);
             $sheet->setCellValue('G' . $row, $trx['payment_type']);
             $sheet->setCellValue('H' . $row, $trx['nominal']);
-            
-            $nom = (float)$trx['nominal'];
-            $total += $nom;
-
-            $pm = trim($trx['payment_type']);
-            if (stripos($pm, 'qris') !== false) {
-                $total_qris += $nom;
-                if (stripos($pm, 'bca') !== false) {
-                    $qris_breakdown['Qris BCA'] += $nom;
-                } elseif (stripos($pm, 'bni') !== false) {
-                    $qris_breakdown['Qris BNI'] += $nom;
-                } elseif (stripos($pm, 'bri') !== false) {
-                    $qris_breakdown['Qris BRI'] += $nom;
-                } elseif (stripos($pm, 'mandiri') !== false) {
-                    $qris_breakdown['Qris Mandiri'] += $nom;
-                } else {
-                    $qris_breakdown['Qris Lainnya'] += $nom;
-                }
-            } elseif (stripos($pm, 'transfer') !== false) {
-                $total_transfer += $nom;
-            } else {
-                $total_cash += $nom;
-            }
-
             $row++;
         }
 
         // Total Row
         $sheet->setCellValue('A' . $row, 'Total Keseluruhan');
         $sheet->mergeCells("A{$row}:G{$row}");
-        $sheet->setCellValue('H' . $row, $total);
+        $sheet->setCellValue('H' . $row, $summary['total_amount']);
         $totalRow = $row;
         $row += 2;
 
@@ -526,36 +511,40 @@ class ReportTrans extends BaseController
         $row++;
 
         $sheet->setCellValue('A' . $row, 'Total Cash / Tunai');
-        $sheet->setCellValue('C' . $row, $total_cash);
+        $sheet->setCellValue('C' . $row, $summary['total_cash']);
         $row++;
 
         $sheet->setCellValue('A' . $row, 'Total Transfer Bank');
-        $sheet->setCellValue('C' . $row, $total_transfer);
+        $sheet->setCellValue('C' . $row, $summary['total_transfer']);
+        $row++;
+
+        $sheet->setCellValue('A' . $row, 'Total Debit/Credit');
+        $sheet->setCellValue('C' . $row, $summary['total_debit']);
         $row++;
 
         $sheet->setCellValue('A' . $row, 'Total QRIS (Semua Bank)');
-        $sheet->setCellValue('C' . $row, $total_qris);
+        $sheet->setCellValue('C' . $row, $summary['total_qris']);
         $row++;
 
         $sheet->setCellValue('B' . $row, '- Qris BCA');
-        $sheet->setCellValue('C' . $row, $qris_breakdown['Qris BCA']);
+        $sheet->setCellValue('C' . $row, $summary['qris_breakdown']['Qris BCA']);
         $row++;
 
         $sheet->setCellValue('B' . $row, '- Qris BNI');
-        $sheet->setCellValue('C' . $row, $qris_breakdown['Qris BNI']);
+        $sheet->setCellValue('C' . $row, $summary['qris_breakdown']['Qris BNI']);
         $row++;
 
         $sheet->setCellValue('B' . $row, '- Qris BRI');
-        $sheet->setCellValue('C' . $row, $qris_breakdown['Qris BRI']);
+        $sheet->setCellValue('C' . $row, $summary['qris_breakdown']['Qris BRI']);
         $row++;
 
         $sheet->setCellValue('B' . $row, '- Qris Mandiri');
-        $sheet->setCellValue('C' . $row, $qris_breakdown['Qris Mandiri']);
+        $sheet->setCellValue('C' . $row, $summary['qris_breakdown']['Qris Mandiri']);
         $row++;
 
-        if ($qris_breakdown['Qris Lainnya'] > 0) {
+        if ($summary['qris_breakdown']['Qris Lainnya'] > 0) {
             $sheet->setCellValue('B' . $row, '- Qris Lainnya');
-            $sheet->setCellValue('C' . $row, $qris_breakdown['Qris Lainnya']);
+            $sheet->setCellValue('C' . $row, $summary['qris_breakdown']['Qris Lainnya']);
             $row++;
         }
 

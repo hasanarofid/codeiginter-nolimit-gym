@@ -5,10 +5,10 @@
 
 <div class="card shadow mb-4">
     <div class="card-body">
-        <?php if (!empty(session()->getFlashdata('pesan'))) : ?>
+        <?php if (!empty(session()->getFlashdata('pesan'))): ?>
             <?= session()->getFlashdata('pesan') ?>
         <?php endif; ?>
-        
+
         <form id="reportForm" method="GET" class="mb-5">
             <div class="form-row">
                 <div class="col-md-3">
@@ -19,25 +19,36 @@
                             <option value="%" selected>Semua Cabang</option>
                         <?php endif; ?>
                         <?php foreach ($branches as $branch): ?>
-                            <option value="<?= $branch['id'] ?>" <?= ($cab_def == $branch['id']) ? 'selected' : '' ?>><?= $branch['nama'] ?></option>
+                            <option value="<?= $branch['id'] ?>" <?= ($cab_def == $branch['id']) ? 'selected' : '' ?>>
+                                <?= $branch['nama'] ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label for="report_date">Tanggal <span class="text-danger">*</span></label>
-                    <input type="text" id="report_date" class="form-control datepicker" value="<?= date('Y-m-d') ?>" placeholder="YYYY-MM-DD" autocomplete="off">
+                    <input type="text" id="report_date" class="form-control datepicker" value="<?= date('Y-m-d') ?>"
+                        placeholder="YYYY-MM-DD" autocomplete="off">
                 </div>
                 <div class="col-md-3">
                     <label for="payment_method">Metode Pembayaran</label>
                     <select id="payment_method" class="form-control">
                         <option value="%" selected>Semua Metode</option>
                         <option value="Cash">Cash / Tunai</option>
-                        <option value="qris_all">Semua QRIS</option>
+                        <option value="qris_all">Semua QR</option>
+                        <option value="Qris BRI">Qris BRI</option>
                         <option value="Qris BCA">Qris BCA</option>
                         <option value="Qris BNI">Qris BNI</option>
-                        <option value="Qris BRI">Qris BRI</option>
                         <option value="Qris Mandiri">Qris Mandiri</option>
-                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="transfer_all">Semua Transfer</option>
+                        <option value="Transfer BRI">Transfer BRI</option>
+                        <option value="Transfer BCA">Transfer BCA</option>
+                        <option value="Transfer BNI">Transfer BNI</option>
+                        <option value="Transfer Mandiri">Transfer Mandiri</option>
+                        <option value="debit_all">Semua Debit/Credit</option>
+                        <option value="Debit/Credit BRI">Debit/Credit BRI</option>
+                        <option value="Debit/Credit BCA">Debit/Credit BCA</option>
+                        <option value="Debit/Credit BNI">Debit/Credit BNI</option>
+                        <option value="Debit/Credit Mandiri">Debit/Credit Mandiri</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -126,83 +137,83 @@
 </div>
 
 <script>
-$(document).ready(function() {
-    $(".datepicker").datepicker({
-        dateFormat: "yy-mm-dd",
-        changeMonth: true,
-        changeYear: true
-    });
+    $(document).ready(function () {
+        $(".datepicker").datepicker({
+            dateFormat: "yy-mm-dd",
+            changeMonth: true,
+            changeYear: true
+        });
 
-    const table = $('#rekapHarianTable').DataTable({
-        "processing": true,
-        "serverSide": false,
-        "language": {
-            "emptyTable": "Data tidak ditemukan / Kosong",
-            "zeroRecords": "Data tidak ditemukan / Kosong",
-            "processing": "Memuat data...",
-            "search": "Cari:",
-            "lengthMenu": "Tampilkan _MENU_ data",
-            "info": "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
-            "infoEmpty": "Menampilkan 0 sampai 0 dari 0 data",
-            "infoFiltered": "(disaring dari _MAX_ total data)",
-            "paginate": {
-                "first": "Pertama",
-                "last": "Terakhir",
-                "next": "Selanjutnya",
-                "previous": "Sebelumnya"
-            }
-        },
-        "ajax": {
-            "url": "<?= base_url('/report/fetch_rekap_harian') ?>",
-            "type": "GET",
-            "data": function(d) {
-                d.branch_location = $('#branch_location').val() || '%';
-                d.date = $('#report_date').val();
-                d.payment_method = $('#payment_method').val() || '%';
-            }
-        },
-        "columns": [
-            { "data": 0 },
-            { "data": 1 },
-            { "data": 2 },
-            { "data": 3 },
-            { "data": 4 },
-            { "data": 5 },
-            { "data": 6 },
-            { "data": 7 }
-        ],
-        "footerCallback": function (row, data, start, end, display) {
-            var api = this.api();
-            var json = api.ajax.json();
-            var total = json && json.total_amount ? json.total_amount : '0,00';
-            $('#totalAmount').html('<strong>' + total + '</strong>');
+        const table = $('#rekapHarianTable').DataTable({
+            "processing": true,
+            "serverSide": false,
+            "language": {
+                "emptyTable": "Data tidak ditemukan / Kosong",
+                "zeroRecords": "Data tidak ditemukan / Kosong",
+                "processing": "Memuat data...",
+                "search": "Cari:",
+                "lengthMenu": "Tampilkan _MENU_ data",
+                "info": "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
+                "infoEmpty": "Menampilkan 0 sampai 0 dari 0 data",
+                "infoFiltered": "(disaring dari _MAX_ total data)",
+                "paginate": {
+                    "first": "Pertama",
+                    "last": "Terakhir",
+                    "next": "Selanjutnya",
+                    "previous": "Sebelumnya"
+                }
+            },
+            "ajax": {
+                "url": "<?= base_url('/report/fetch_rekap_harian') ?>",
+                "type": "GET",
+                "data": function (d) {
+                    d.branch_location = $('#branch_location').val() || '%';
+                    d.date = $('#report_date').val();
+                    d.payment_method = $('#payment_method').val() || '%';
+                }
+            },
+            "columns": [
+                { "data": 0 },
+                { "data": 1 },
+                { "data": 2 },
+                { "data": 3 },
+                { "data": 4 },
+                { "data": 5 },
+                { "data": 6 },
+                { "data": 7 }
+            ],
+            "footerCallback": function (row, data, start, end, display) {
+                var api = this.api();
+                var json = api.ajax.json();
+                var total = json && json.total_amount ? json.total_amount : '0,00';
+                $('#totalAmount').html('<strong>' + total + '</strong>');
 
-            if (json) {
-                $('#cardTotalAll').text('Rp ' + (json.total_amount || '0'));
-                $('#cardTotalCash').text('Rp ' + (json.total_cash || '0'));
-                $('#cardTotalTransfer').text('Rp ' + (json.total_transfer || '0'));
-                $('#cardTotalQris').text('Rp ' + (json.total_qris || '0'));
+                if (json) {
+                    $('#cardTotalAll').text('Rp ' + (json.total_amount || '0'));
+                    $('#cardTotalCash').text('Rp ' + (json.total_cash || '0'));
+                    $('#cardTotalTransfer').text('Rp ' + (json.total_transfer || '0'));
+                    $('#cardTotalQris').text('Rp ' + (json.total_qris || '0'));
 
-                if (json.qris_breakdown) {
-                    $('#qrisBca').text('Rp ' + (json.qris_breakdown.bca || '0'));
-                    $('#qrisBni').text('Rp ' + (json.qris_breakdown.bni || '0'));
-                    $('#qrisBri').text('Rp ' + (json.qris_breakdown.bri || '0'));
-                    $('#qrisMandiri').text('Rp ' + (json.qris_breakdown.mandiri || '0'));
+                    if (json.qris_breakdown) {
+                        $('#qrisBca').text('Rp ' + (json.qris_breakdown.bca || '0'));
+                        $('#qrisBni').text('Rp ' + (json.qris_breakdown.bni || '0'));
+                        $('#qrisBri').text('Rp ' + (json.qris_breakdown.bri || '0'));
+                        $('#qrisMandiri').text('Rp ' + (json.qris_breakdown.mandiri || '0'));
+                    }
                 }
             }
-        }
-    });
+        });
 
-    $('#searchBtn').click(function() {
-        table.ajax.reload();
-    });
+        $('#searchBtn').click(function () {
+            table.ajax.reload();
+        });
 
-    $('#exportBtn').click(function() {
-        var branch = $('#branch_location').val() || '%';
-        var date = $('#report_date').val();
-        var payment = $('#payment_method').val() || '%';
-        window.location.href = "<?= base_url('/report/export_rekap_harian') ?>?branch_location=" + encodeURIComponent(branch) + "&date=" + encodeURIComponent(date) + "&payment_method=" + encodeURIComponent(payment);
+        $('#exportBtn').click(function () {
+            var branch = $('#branch_location').val() || '%';
+            var date = $('#report_date').val();
+            var payment = $('#payment_method').val() || '%';
+            window.location.href = "<?= base_url('/report/export_rekap_harian') ?>?branch_location=" + encodeURIComponent(branch) + "&date=" + encodeURIComponent(date) + "&payment_method=" + encodeURIComponent(payment);
+        });
     });
-});
 </script>
 <?= $this->endSection(); ?>

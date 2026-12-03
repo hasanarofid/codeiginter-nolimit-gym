@@ -211,20 +211,7 @@
                                                                 <option value="">: Paket Membership</option>
                                                             </select>
                                                         </div>
-                                                        <div class="form-group">
-                                                            <label for="payment">Metode Bayar <span class="text-danger">*</span></label>
-                                                            <select name="payment" id="payment" class="form-control" required="required">
-                                                                <option value="">: Metode Bayar</option>
-                                                                <?php
-                                                                $arr_mtd = ['Cash', 'Qris BCA', 'Qris BNI', 'Qris BRI', 'Qris Mandiri', 'Bank Transfer'];
-                                                                for ($i = 0; $i < count($arr_mtd); $i++):
-                                                                ?>
-                                                                    <option value="<?= $arr_mtd[$i] ?>"><?= $arr_mtd[$i] ?></option>
-                                                                <?php
-                                                                endfor;
-                                                                ?>
-                                                            </select>
-                                                        </div>
+                                                        <?= view('partials/payment_fields', ['idPrefix' => 'adm_renew_' . $n]) ?>
                                                         <div class="form-group">
                                                             <label>Tgl. Mulai (Periode) <span class="text-danger">*</span></label>
                                                             <input type="text" name="payment_date" id="admin_payment_date<?= $n ?>" class="form-control datepicker renew_payment_date" placeholder="yyyy-mm-dd" value="<?= date('Y-m-d') ?>" required="required">

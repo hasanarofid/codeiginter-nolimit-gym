@@ -378,18 +378,7 @@
                             <option value="">: Pilih Paket</option>
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label>Metode Bayar <span class="text-danger">*</span></label>
-                        <select name="payment" class="form-control" required>
-                            <option value="">: Metode Bayar</option>
-                            <option value="Cash">Cash</option>
-                            <option value="Qris BCA">Qris BCA</option>
-                            <option value="Qris BNI">Qris BNI</option>
-                            <option value="Qris BRI">Qris BRI</option>
-                            <option value="Qris Mandiri">Qris Mandiri</option>
-                            <option value="Bank Transfer">Bank Transfer</option>
-                        </select>
-                    </div>
+                    <?= view('partials/payment_fields', ['idPrefix' => 'renew_cust']) ?>
                     <div class="form-group">
                         <label>Tgl. Mulai (Periode) <span class="text-danger">*</span></label>
                         <input type="text" name="payment_date" id="renew_payment_date" class="form-control datepicker" placeholder="yyyy-mm-dd" value="<?= date('Y-m-d') ?>" required="required">

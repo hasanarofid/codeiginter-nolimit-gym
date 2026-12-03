@@ -87,4 +87,36 @@ abstract class BaseController extends Controller
             session()->set($data);
         }
     }
+
+    /**
+     * Validasi dan normalisasi metode pembayaran beserta pilihan bank.
+     * Rule: Cash tidak memerlukan bank; Qr, Transfer, Debit/Credit wajib memilih bank (BRI, BCA, BNI, Mandiri).
+     */
+    protected function resolvePaymentMethod(?string $method, ?string $bank): array
+    {
+        $method = trim((string) $method);
+        $bank   = trim((string) $bank);
+
+        $allowedMethods = ['Cash', 'Qr', 'Transfer', 'Debit/Credit'];
+        $allowedBanks   = ['BRI', 'BCA', 'BNI', 'Mandiri'];
+
+        if (!in_array($method, $allowedMethods, true)) {
+            return ['valid' => false, 'error' => 'Metode pembayaran harus dipilih (Cash, Qr, Transfer, atau Debit/Credit).'];
+        }
+
+        if ($method === 'Cash') {
+            return ['valid' => true, 'payment_type' => 'Cash', 'bank' => null];
+        }
+
+        if (!in_array($bank, $allowedBanks, true)) {
+            return ['valid' => false, 'error' => 'Bank (BRI, BCA, BNI, atau Mandiri) wajib dipilih untuk metode ' . $method . '.'];
+        }
+
+        $prefix = ($method === 'Qr') ? 'Qris' : $method;
+        return [
+            'valid'        => true,
+            'payment_type' => $prefix . ' ' . $bank,
+            'bank'         => $bank,
+        ];
+    }
 }

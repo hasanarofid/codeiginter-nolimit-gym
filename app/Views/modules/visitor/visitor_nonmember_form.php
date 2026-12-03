@@ -44,24 +44,7 @@
                                         <?= session('errors.paket') ?>
                                     </div>
                                 </div>
-                                <div class="form-group col-4">
-                                    <label for="payment">Pembayaran <span class="text-danger">*</span></label>
-                                    <select name="payment" id="payment" class="form-control <?= session('errors.payment') ? 'is-invalid' : '' ?>">
-                                        <option value="">: Metode Bayar</option>
-                                        <?php
-                                        $arr_mtd = ['Cash', 'Qris BCA', 'Qris BNI', 'Qris BRI', 'Qris Mandiri'];
-                                        for ($i = 0; $i < count($arr_mtd); $i++):
-                                        ?>
-                                            <option value="<?= $arr_mtd[$i] ?>"><?= $arr_mtd[$i] ?></option>
-                                        <?php
-                                        endfor;
-                                        ?>
-                                    </select>
-
-                                    <div class="invalid-feedback">
-                                        <?= session('errors.payment') ?>
-                                    </div>
-                                </div>
+                                <?= view('partials/payment_fields', ['idPrefix' => 'nm', 'colClass' => 'form-group col-2']) ?>
 
                             </div>
                             <div class="form-row">

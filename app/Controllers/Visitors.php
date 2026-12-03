@@ -239,7 +239,13 @@ class Visitors extends BaseController
         $locker = $this->request->getVar('locker');
         $handuk = $this->request->getVar('handuk');
         $paket = $this->request->getVar('paket');
-        $payment = $this->request->getVar('payment');
+        $paymentInput = $this->request->getVar('payment');
+        $paymentBank  = $this->request->getVar('payment_bank');
+        $paymentCheck = $this->resolvePaymentMethod($paymentInput, $paymentBank);
+        if (!$paymentCheck['valid']) {
+            return redirect()->back()->withInput()->with('errors', ['payment_bank' => $paymentCheck['error']]);
+        }
+        $payment = $paymentCheck['payment_type'];
         $user = $this->userId;
 
         $biaya = $this->modelmembership->get_membership($paket);
