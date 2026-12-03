@@ -163,7 +163,10 @@ class ModelMembership extends Model
         $builder->select("membership.id, CONCAT(membership_cat.catname,' ', membership.nama, ' - ',membership.kota) AS paket, membership.nominal");
         $builder->join('membership_cat', 'membership_cat.catid = membership.catid', 'left');
         $builder->where('LOWER(TRIM(membership.kota))', strtolower(trim($kota)));
-        $builder->where('membership.expired = 0');
+        $builder->groupStart()
+            ->where('membership.expired', 0)
+            ->orWhere('membership.catid', 10)
+            ->groupEnd();
         $builder->where('membership.deleted_at IS NULL');
         return $builder->get()->getResultArray();
     }

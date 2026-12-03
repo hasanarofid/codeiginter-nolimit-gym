@@ -206,7 +206,7 @@ class Visitors extends BaseController
             'end_date' => $end_date,
             'cabang' => $this->modelcabang->get_cabang('%'),
             'user_cabang' => $this->user_cabang,
-            'visitors' => $this->modelumum->get_visitor('%', $start_date, $end_date),
+            'visitors' => $this->modelumum->get_visitor($this->user_cabang, $start_date, $end_date),
         ];
 
         return view('modules/visitor/visitor_nonmember_form', $data);
