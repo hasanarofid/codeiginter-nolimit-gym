@@ -10,7 +10,16 @@ $routes->get('/about-us', 'Home::about');
 $routes->get('/classes', 'Home::classes');
 $routes->get('/pricing', 'Home::pricing');
 $routes->get('/events', 'Home::maintenance');
-$routes->get('/merch', 'Home::maintenance');
+$routes->get('/merch', 'Merch::index');
+$routes->get('/merch/order/(:segment)', 'Merch::orderDetail/$1');
+$routes->post('/merch/payment/sync', 'Merch::syncPaymentStatus');
+$routes->get('/merch/(:segment)', 'Merch::detail/$1');
+$routes->get('/cart', 'Merch::cart');
+$routes->post('/cart/add', 'Merch::addToCart');
+$routes->post('/cart/update', 'Merch::updateCart');
+$routes->get('/cart/remove/(:segment)', 'Merch::removeCart/$1');
+$routes->get('/checkout', 'Merch::checkout');
+$routes->post('/checkout/process', 'Merch::processCheckout');
 $routes->get('/maintenance', 'Home::maintenance');
 
 // Notification
@@ -176,6 +185,23 @@ $routes->post('/admin/users/store', 'ManajemenUser::store');
 $routes->get('/admin/users/edit/(:segment)', 'ManajemenUser::edit/$1');
 $routes->post('/admin/users/update', 'ManajemenUser::update');
 $routes->post('/admin/users/toggle/(:segment)', 'ManajemenUser::toggle/$1');
+
+// Admin - Merchandise
+$routes->get('/admin/merch', 'MerchAdmin::index');
+$routes->get('/admin/merch/create', 'MerchAdmin::create');
+$routes->get('/admin/merch/edit/(:num)', 'MerchAdmin::edit/$1');
+$routes->post('/admin/merch/save', 'MerchAdmin::save');
+$routes->post('/admin/merch/delete/(:num)', 'MerchAdmin::delete/$1');
+$routes->get('/admin/merch/image/primary/(:num)', 'MerchAdmin::setPrimaryImage/$1');
+$routes->get('/admin/merch/image/delete/(:num)', 'MerchAdmin::deleteImage/$1');
+$routes->get('/admin/merch/master', 'MerchAdmin::master');
+$routes->post('/admin/merch/category/save', 'MerchAdmin::saveCategory');
+$routes->get('/admin/merch/category/delete/(:num)', 'MerchAdmin::deleteCategory/$1');
+$routes->post('/admin/merch/banner/save', 'MerchAdmin::saveBanner');
+$routes->get('/admin/merch/banner/delete/(:num)', 'MerchAdmin::deleteBanner/$1');
+$routes->get('/admin/merch/orders', 'MerchAdmin::orders');
+$routes->get('/admin/merch/orders/detail/(:num)', 'MerchAdmin::orderDetail/$1');
+$routes->post('/admin/merch/orders/status', 'MerchAdmin::updateOrderStatus');
 
 
 // theme

@@ -27,9 +27,18 @@
                         </div>
 
                         <!-- Mobile Header Right: Shopping Cart Icon -->
+                        <?php
+                        $merchCartCount = 0;
+                        foreach ((session()->get('merch_cart') ?? []) as $mcItem) {
+                            $merchCartCount += (int) ($mcItem['qty'] ?? 0);
+                        }
+                        ?>
                         <div class="col-3 col-sm-3 d-lg-none d-flex align-items-center justify-content-end">
-                            <a href="<?= base_url('/maintenance') ?>" class="mobile-cart-btn" title="Cart">
+                            <a href="<?= base_url('/cart') ?>" class="mobile-cart-btn position-relative" title="Cart">
                                 <i class="ti-shopping-cart"></i>
+                                <?php if ($merchCartCount > 0): ?>
+                                    <span class="badge badge-danger" style="position:absolute; top:-6px; right:-8px; background:#ff1414; font-size:10px; border-radius:50%;"><?= $merchCartCount ?></span>
+                                <?php endif; ?>
                             </a>
                         </div>
 
@@ -51,7 +60,14 @@
 
                                          <li><a href="<?= base_url('/pricing') ?>">MEMBERSHIP</a></li>
                                          <li><a href="<?= base_url('/merch') ?>">MERCH</a></li>
-                                         <li class="mobile-hide-nav"><a href="<?= base_url('/maintenance') ?>"><i class="ti-shopping-cart" style="font-size: 1.2em;"></i></a></li>
+                                         <li class="mobile-hide-nav">
+                                             <a href="<?= base_url('/cart') ?>" class="position-relative" title="Cart">
+                                                 <i class="ti-shopping-cart" style="font-size: 1.2em;"></i>
+                                                 <?php if ($merchCartCount > 0): ?>
+                                                     <span class="badge badge-danger" style="position:absolute; top:12px; right:2px; background:#ff1414; font-size:10px; border-radius:50%;"><?= $merchCartCount ?></span>
+                                                 <?php endif; ?>
+                                             </a>
+                                         </li>
                                          <li class="mobile-hide-nav"><a href="<?= base_url('/login') ?>" title="Login Member"><i class="ti-user" style="font-size: 1.2em;"></i></a></li>
                                     </ul>
                                 </nav>

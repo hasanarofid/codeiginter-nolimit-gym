@@ -37,7 +37,7 @@ class Filters extends BaseConfig
         'before' => [
             // 'honeypot',
             'csrf' => [
-                'except' => ['visitors/get-member-data', 'report/fetch_transactions', 'report/fetch_nonmember_trx']
+                'except' => ['visitors/get-member-data', 'report/fetch_transactions', 'report/fetch_nonmember_trx', 'merch/payment/sync', 'webhook/midtrans']
             ],
             'Authentication' => [
                 'except' => [
@@ -47,6 +47,11 @@ class Filters extends BaseConfig
                     '/pricing',
                     '/events',
                     '/merch',
+                    '/merch/*',
+                    '/cart',
+                    '/cart/*',
+                    '/checkout',
+                    '/checkout/*',
                     '/maintenance',
                     '/registration',
                     '/registration/save',

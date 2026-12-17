@@ -35,6 +35,37 @@ class MidtransWebhook extends ResourceController
             return $this->failUnauthorized('Invalid Signature');
         }
 
+        // Handle webhook untuk transaksi Merchandise (MERCH-...)
+        if (str_starts_with((string) $orderId, 'MERCH-')) {
+            $modelMerchOrder = new \App\Models\ModelMerchOrder();
+            $merchOrder = $modelMerchOrder->getByOrderCode((string) $orderId);
+            if ($merchOrder) {
+                $txStatus    = $data['transaction_status'] ?? 'pending';
+                $fraudStatus = $data['fraud_status'] ?? null;
+                $updateMerch = [
+                    'payment_method'          => $data['payment_type'] ?? null,
+                    'midtrans_transaction_id' => $data['transaction_id'] ?? null,
+                ];
+
+                if ($txStatus === 'settlement' || ($txStatus === 'capture' && $fraudStatus === 'accept')) {
+                    $updateMerch['payment_status'] = 'paid';
+                    if ($merchOrder['order_status'] === 'pending') {
+                        $updateMerch['order_status'] = 'processing';
+                    }
+                    if (empty($merchOrder['paid_at'])) {
+                        $updateMerch['paid_at'] = date('Y-m-d H:i:s');
+                    }
+                } elseif (in_array($txStatus, ['deny', 'cancel'], true)) {
+                    $updateMerch['payment_status'] = 'failed';
+                } elseif ($txStatus === 'expire') {
+                    $updateMerch['payment_status'] = 'expired';
+                }
+
+                $modelMerchOrder->update((int) $merchOrder['id'], $updateMerch);
+            }
+            return $this->respond(['status' => 'success']);
+        }
+
         // proses data berdasarkan status pembayaran
         switch ($data['transaction_status']) {
             case 'capture':
