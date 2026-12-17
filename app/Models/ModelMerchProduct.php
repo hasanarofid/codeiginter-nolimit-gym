@@ -33,7 +33,7 @@ class ModelMerchProduct extends Model
             c.slug AS category_slug,
             (SELECT img.image_path FROM merch_product_images img WHERE img.product_id = p.id ORDER BY img.is_primary DESC, img.sort_order ASC, img.id ASC LIMIT 1) AS primary_image,
             (SELECT COALESCE(SUM(v.stok), 0) FROM merch_product_variants v WHERE v.product_id = p.id AND v.deleted_at IS NULL AND v.is_active = 1) AS total_stok
-        ");
+        ", false);
         $builder->join('merch_categories c', 'c.id = p.category_id', 'left');
         $builder->where('p.deleted_at IS NULL');
 
